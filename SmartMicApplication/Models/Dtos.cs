@@ -24,6 +24,7 @@ public record ProductCardDto(
     string ShortDescription,
     decimal Price,
     decimal? CompareAtPrice,
+    decimal ShippingFee,
     int Stock,
     int CategoryId,
     string Category,
@@ -49,6 +50,7 @@ public record ProductDetailDto(
     string Description,
     decimal Price,
     decimal? CompareAtPrice,
+    decimal ShippingFee,
     int Stock,
     string Category,
     string CategorySlug,
@@ -71,6 +73,7 @@ public record ProductAdminDto(
     string Description,
     decimal Price,
     decimal? CompareAtPrice,
+    decimal ShippingFee,
     int Stock,
     int CategoryId,
     string Category,
@@ -90,6 +93,7 @@ public record ProductWriteDto(
     string? Description,
     decimal Price,
     decimal? CompareAtPrice,
+    decimal ShippingFee,
     int Stock,
     int CategoryId,
     int BrandId,
@@ -166,7 +170,7 @@ public record MergeCartDto(List<MergeItemDto>? Items);
 
 public record ReviewWriteDto(int Rating, string? Comment);
 
-public record OrderItemDto(int ProductId, string ProductName, string ImageUrl, decimal UnitPrice, int Quantity);
+public record OrderItemDto(int ProductId, string ProductName, string ImageUrl, decimal UnitPrice, int Quantity, string? Slug);
 
 public record OrderDto(
     int Id,
@@ -178,15 +182,19 @@ public record OrderDto(
     decimal Total,
     string? CouponCode,
     string PaymentMethod,
+    string PaymentStatus,
     string FullName,
     string Phone,
     string City,
     string Address,
     string? Note,
     DateTime CreatedAt,
+    DateTime? PaidAt,
     string CustomerName,
     string CustomerEmail,
     List<OrderItemDto> Items);
+
+public record GeoPlaceDto(string Label, string Address, string? City, double Lat, double Lon);
 
 public record CheckoutDto(
     string FullName,
@@ -196,6 +204,14 @@ public record CheckoutDto(
     string? Note,
     string PaymentMethod,
     string? CouponCode);
+
+public record CheckoutResultDto(OrderDto Order, string? CheckoutUrl);
+
+public record ConfirmPaymentDto(string SessionId);
+
+public record PayLinkDto(string CheckoutUrl);
+
+public record PaymentConfigDto(bool CardEnabled, string? PublishableKey);
 
 public record StatusDto(string Status);
 

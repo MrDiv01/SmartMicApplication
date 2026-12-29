@@ -133,6 +133,12 @@ public class CatalogController(AppDbContext db) : ControllerBase
         if (comment.Length < 3) return BadRequest(new { message = "Rəy bir az daha uzun olsun" });
 
         var userId = User.GetUserId();
+        var bought = await db.OrderItems.AnyAsync(i =>
+            i.ProductId == id &&
+            i.Order.UserId == userId &&
+            i.Order.Status != OrderStatuses.Cancelled &&
+            i.Order.PaymentStatus != PaymentStatuses.Unpaid);
+        if (!bought) return BadRequest(new { message = "Rəy yalnız alınmış məhsul üçün yazıla bilər" });
         var existing = await db.Reviews.FirstOrDefaultAsync(r => r.ProductId == id && r.UserId == userId);
         if (existing is null)
             db.Reviews.Add(new Review { ProductId = id, UserId = userId, Rating = dto.Rating, Comment = comment });

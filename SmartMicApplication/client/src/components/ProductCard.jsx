@@ -28,6 +28,18 @@ export default function ProductCard({ product, wished, onWish }) {
         {product.badge && <span className="flag">{product.badge}</span>}
         {product.stock > 0 && product.stock <= 5 && <span className="flag soft">Son {product.stock}</span>}
         <img src={product.imageUrl} alt={product.name} />
+        <button
+          type="button"
+          className={`icon-btn card-wish mobile-only ${wished ? "hot" : ""}`}
+          aria-label="İstək siyahısı"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onWish?.(product);
+          }}
+        >
+          <Icon name="heart" size={16} />
+        </button>
       </Link>
       <div className="card-body">
         <p className="brand-line">{product.brand}</p>
@@ -35,7 +47,7 @@ export default function ProductCard({ product, wished, onWish }) {
         <div className="card-row">
           <Price price={product.price} compare={product.compareAtPrice} />
           <div className="card-actions">
-            <button type="button" className={`icon-btn ${wished ? "hot" : ""}`} aria-label="İstək siyahısı" onClick={() => onWish?.(product)}>
+            <button type="button" className={`icon-btn desktop-wish ${wished ? "hot" : ""}`} aria-label="İstək siyahısı" onClick={() => onWish?.(product)}>
               <Icon name="heart" size={18} />
             </button>
             <button type="button" className="icon-btn fill" disabled={off} aria-label="Səbətə at" onClick={add}>

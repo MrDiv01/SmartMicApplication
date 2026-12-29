@@ -1,6 +1,3 @@
-export const FREE_SHIP = 150;
-export const SHIP = 8.9;
-
 export function money(value) {
   const n = Number(value || 0);
   const digits = Number.isInteger(n) ? 0 : 2;
@@ -12,9 +9,8 @@ export function discount(price, compare) {
   return Math.round((1 - Number(price) / Number(compare)) * 100);
 }
 
-export function shippingOf(subtotal) {
-  if (subtotal <= 0 || subtotal >= FREE_SHIP) return 0;
-  return SHIP;
+export function shippingOf(items) {
+  return (items || []).reduce((sum, line) => sum + Number(line.product?.shippingFee || 0) * Number(line.quantity || 0), 0);
 }
 
 const months = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"];
@@ -28,6 +24,7 @@ export function when(iso) {
 }
 
 export const STATUS = {
+  AwaitingPayment: "Ödəniş gözləyir",
   Pending: "Gözləyir",
   Confirmed: "Təsdiqləndi",
   Processing: "Hazırlanır",
@@ -36,7 +33,15 @@ export const STATUS = {
   Cancelled: "Ləğv edildi",
 };
 
-export const STATUS_ORDER = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
+export const STATUS_ORDER = ["AwaitingPayment", "Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
+
+export function payLabel(order) {
+  if (!order) return "";
+  if (order.paymentMethod === "cod") return "Qapıda nağd";
+  if (order.paymentStatus === "paid") return "Kart · Ödənilib";
+  if (order.paymentStatus === "unpaid") return "Kart · Ödəniş gözləyir";
+  return "Kart";
+}
 
 export function snapshot(product) {
   return {
@@ -45,6 +50,7 @@ export function snapshot(product) {
     slug: product.slug,
     price: product.price,
     compareAtPrice: product.compareAtPrice,
+    shippingFee: product.shippingFee,
     imageUrl: product.imageUrl,
     stock: product.stock,
     brand: product.brand,

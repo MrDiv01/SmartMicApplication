@@ -33,6 +33,7 @@ public static class CatalogMap
         p.ShortDescription,
         p.Price,
         p.CompareAtPrice,
+        p.ShippingFee,
         p.Stock,
         p.CategoryId,
         p.Category?.Name ?? "",
@@ -56,6 +57,7 @@ public static class CatalogMap
         p.Description,
         p.Price,
         p.CompareAtPrice,
+        p.ShippingFee,
         p.Stock,
         p.Category?.Name ?? "",
         p.Category?.Slug ?? "",
@@ -81,6 +83,7 @@ public static class CatalogMap
         p.Description,
         p.Price,
         p.CompareAtPrice,
+        p.ShippingFee,
         p.Stock,
         p.CategoryId,
         p.Category?.Name ?? "",
@@ -103,15 +106,17 @@ public static class CatalogMap
         o.Total,
         o.CouponCode,
         o.PaymentMethod,
+        string.IsNullOrWhiteSpace(o.PaymentStatus) ? PaymentStatuses.Cod : o.PaymentStatus,
         o.FullName,
         o.Phone,
         o.City,
         o.Address,
         o.Note,
         o.CreatedAt,
+        o.PaidAt,
         o.User?.FullName ?? o.FullName,
         o.User?.Email ?? "",
-        o.Items.Select(i => new OrderItemDto(i.ProductId, i.ProductName, i.ImageUrl, i.UnitPrice, i.Quantity)).ToList());
+        o.Items.Select(i => new OrderItemDto(i.ProductId, i.ProductName, i.ImageUrl, i.UnitPrice, i.Quantity, i.Product?.Slug)).ToList());
 
     public static UserDto User(AppUser u) => new(u.Id, u.FullName, u.Email, u.Phone, u.Role, u.NotifyOrders, u.NotifyDeals, u.NotifyStock);
 

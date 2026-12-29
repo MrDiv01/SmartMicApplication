@@ -10,7 +10,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const next = params.get("next") || "/";
+  const next = safeNext(params.get("next"));
 
   async function submit(event) {
     event.preventDefault();
@@ -35,11 +35,18 @@ export default function Login() {
         <label className="field"><span>Şifrə</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <button className="btn btn-primary" disabled={busy} type="submit">{busy ? "Yoxlanılır..." : "Daxil ol"}</button>
         <p>Hesabınız yoxdur? <Link to={`/register?next=${encodeURIComponent(next)}`}>Qeydiyyat</Link></p>
-        <div className="demo-box">
-          <p>Müştəri: demo@smartmix.az · Demo123!</p>
-          <p>Admin: admin@smartmix.az · Admin123!</p>
-        </div>
+        {!import.meta.env.PROD && (
+          <div className="demo-box">
+            <p>Müştəri: demo@smartmix.az · Demo123!</p>
+            <p>Admin: admin@smartmix.az · Admin123!</p>
+          </div>
+        )}
       </form>
     </div>
   );
+}
+
+function safeNext(value) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
+  return value;
 }

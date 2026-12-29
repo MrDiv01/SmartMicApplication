@@ -96,6 +96,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Status).HasMaxLength(20);
             e.Property(x => x.CouponCode).HasMaxLength(40);
             e.Property(x => x.PaymentMethod).HasMaxLength(20);
+            e.Property(x => x.PaymentStatus).HasMaxLength(20);
+            e.Property(x => x.StripeSessionId).HasMaxLength(120);
             e.Property(x => x.FullName).HasMaxLength(120);
             e.Property(x => x.Phone).HasMaxLength(32);
             e.Property(x => x.City).HasMaxLength(80);

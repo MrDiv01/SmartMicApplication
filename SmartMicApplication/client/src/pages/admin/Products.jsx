@@ -5,7 +5,7 @@ import { money } from "../../format";
 import { ask, fail, ok } from "../../ui";
 
 const empty = {
-  name: "", sku: "", shortDescription: "", description: "", price: "", compareAtPrice: "",
+  name: "", sku: "", shortDescription: "", description: "", price: "", compareAtPrice: "", shippingFee: 0,
   stock: 10, categoryId: "", brandId: "", isFeatured: false, isActive: true, imageUrl: "", badge: "", specs: [],
 };
 
@@ -35,6 +35,7 @@ export default function AdminProducts() {
       description: product.description,
       price: product.price,
       compareAtPrice: product.compareAtPrice || "",
+      shippingFee: product.shippingFee ?? 0,
       stock: product.stock,
       categoryId: product.categoryId,
       brandId: product.brandId,
@@ -56,6 +57,7 @@ export default function AdminProducts() {
       ...form,
       price: Number(form.price),
       compareAtPrice: form.compareAtPrice === "" ? null : Number(form.compareAtPrice),
+      shippingFee: Number(form.shippingFee || 0),
       stock: Number(form.stock),
       categoryId: Number(form.categoryId),
       brandId: Number(form.brandId),
@@ -95,7 +97,7 @@ export default function AdminProducts() {
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th></th><th>Ad</th><th>SKU</th><th>Qiymət</th><th>Stok</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Ad</th><th>SKU</th><th>Qiymət</th><th>Çatdırılma</th><th>Stok</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {items.map((product) => (
               <tr key={product.id}>
@@ -103,6 +105,7 @@ export default function AdminProducts() {
                 <td>{product.name}<div className="muted">{product.brand}</div></td>
                 <td>{product.sku}</td>
                 <td>{money(product.price)}</td>
+                <td>{Number(product.shippingFee) === 0 ? "Pulsuz" : money(product.shippingFee)}</td>
                 <td>{product.stock}</td>
                 <td>{product.isActive ? "Aktiv" : "Gizli"}{product.isFeatured ? " · Seçilmiş" : ""}</td>
                 <td className="row-gap">
@@ -135,6 +138,7 @@ export default function AdminProducts() {
               </label>
               <label className="field"><span>Qiymət</span><input type="number" min="1" step="0.01" value={form.price} onChange={(e) => set("price", e.target.value)} required /></label>
               <label className="field"><span>Köhnə qiymət</span><input type="number" min="0" step="0.01" value={form.compareAtPrice} onChange={(e) => set("compareAtPrice", e.target.value)} /></label>
+              <label className="field"><span>Çatdırılma</span><input type="number" min="0" step="0.01" value={form.shippingFee} onChange={(e) => set("shippingFee", e.target.value)} /></label>
               <label className="field"><span>Stok</span><input type="number" min="0" value={form.stock} onChange={(e) => set("stock", e.target.value)} /></label>
               <label className="field"><span>Nişan</span><input value={form.badge} onChange={(e) => set("badge", e.target.value)} placeholder="Yeni, Hit" /></label>
             </div>

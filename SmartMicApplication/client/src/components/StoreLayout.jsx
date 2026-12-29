@@ -12,6 +12,7 @@ export default function StoreLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menu, setMenu] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState([]);
@@ -25,6 +26,10 @@ export default function StoreLayout() {
     document.body.classList.toggle("lock", menu || searchOpen);
     return () => document.body.classList.remove("lock");
   }, [menu, searchOpen]);
+
+  useEffect(() => {
+    setAccountOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!searchOpen) return undefined;
@@ -81,10 +86,28 @@ export default function StoreLayout() {
               {cart.count > 0 && <i className="count">{cart.count}</i>}
             </Link>
             {user ? (
-              <Link to={user.role === "Admin" ? "/admin" : "/account"} className="account-chip">
-                <Icon name="user" size={18} />
-                <span>{user.fullName.split(" ")[0]}</span>
-              </Link>
+              <div
+                className={`account-menu ${accountOpen ? "open" : ""}`}
+                onMouseEnter={() => setAccountOpen(true)}
+                onMouseLeave={() => setAccountOpen(false)}
+              >
+                <button
+                  type="button"
+                  className="account-chip"
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setAccountOpen((open) => !open)}
+                >
+                  <Icon name="user" size={18} />
+                  <span>{user.fullName.split(" ")[0]}</span>
+                </button>
+                <div className="account-drop-wrap">
+                  <div className="account-drop" role="menu">
+                    <Link to="/account/orders" role="menuitem" onClick={() => setAccountOpen(false)}>Sifarişlərim</Link>
+                    <Link to="/account/profile" role="menuitem" onClick={() => setAccountOpen(false)}>Profil</Link>
+                  </div>
+                </div>
+              </div>
             ) : (
               <Link to="/login" className="btn btn-primary btn-sm">Daxil ol</Link>
             )}
@@ -100,7 +123,8 @@ export default function StoreLayout() {
             <Link to="/shop?sale=1" onClick={() => setMenu(false)}>Endirimlər</Link>
             <Link to="/shop?sort=newest" onClick={() => setMenu(false)}>Yenilər</Link>
             <Link to="/wishlist" onClick={() => setMenu(false)}>İstək siyahısı</Link>
-            <Link to="/account" onClick={() => setMenu(false)}>Hesabım</Link>
+            <Link to="/account/orders" onClick={() => setMenu(false)}>Sifarişlərim</Link>
+            <Link to="/account/profile" onClick={() => setMenu(false)}>Profil</Link>
             {user?.role === "Admin" && <Link to="/admin" onClick={() => setMenu(false)}>Admin panel</Link>}
             {user && <button type="button" onClick={() => { logout(); setMenu(false); }}>Çıxış</button>}
           </nav>
@@ -154,7 +178,8 @@ export default function StoreLayout() {
             <h4>Hesab</h4>
             <Link to="/login">Daxil ol</Link>
             <Link to="/register">Qeydiyyat</Link>
-            <Link to="/account">Sifarişlərim</Link>
+            <Link to="/account/orders">Sifarişlərim</Link>
+            <Link to="/account/profile">Profil</Link>
           </div>
           <div>
             <h4>Əlaqə</h4>

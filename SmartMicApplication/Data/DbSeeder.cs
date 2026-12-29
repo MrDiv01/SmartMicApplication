@@ -8,6 +8,7 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext db)
     {
+        await RepairBrokenImagesAsync(db);
         if (await db.Users.AnyAsync()) return;
 
         var categories = new List<Category>
@@ -53,6 +54,7 @@ public static class DbSeeder
                 CategoryId = cat[catSlug].Id,
                 Price = price,
                 CompareAtPrice = compare,
+                ShippingFee = 8.90m,
                 Stock = stock,
                 IsFeatured = featured,
                 Badge = badge,
@@ -66,7 +68,7 @@ public static class DbSeeder
         var products = new List<Product>
         {
             P("iPhone 16 Pro 256GB", "iphone-16-pro-256", "apple", "smartfonlar", 2499, 2799, 18, true, "Hit",
-                "photo-1695048133142-1a20484d2569",
+                "photo-1726587912121-ea21fcc57ff8",
                 "Titan korpus, A18 Pro və studiya səviyyəli kamera.",
                 "SmartMix seçimi: gündəlik sürət, gecə çəkilişi və bütün gün davam edən batareya. 256GB yaddaş foto və video arxivi üçün rahatdır.",
                 [new("Ekran", "6.3\" OLED 120Hz"), new("Çip", "A18 Pro"), new("Yaddaş", "256GB"), new("Kamera", "48MP əsas")], 2),
@@ -183,7 +185,7 @@ public static class DbSeeder
             new Banner
             {
                 Title = "Şəhəri\nsöndür.",
-                Subtitle = "ANC qulaqlıqlarda SMART10 kodu ilə əlavə endirim. 150 ₼-dən yuxarı çatdırılma pulsuzdur.",
+                Subtitle = "ANC qulaqlıqlarda SMART10 kodu ilə əlavə endirim. Çatdırılma haqqı məhsul səhifəsində göstərilir.",
                 Cta = "Audioya keç",
                 ImageUrl = "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=1600&q=80",
                 LinkUrl = "/shop?category=audio&sale=1",
@@ -191,7 +193,7 @@ public static class DbSeeder
             });
 
         db.Announcements.AddRange(
-            new Announcement { Message = "150 ₼ və üzəri sifarişlərdə Bakı daxilində pulsuz çatdırılma", Tone = "info", IsActive = true },
+            new Announcement { Message = "Çatdırılma haqqı hər məhsul üçün ayrıca hesablanır", Tone = "info", IsActive = true },
             new Announcement { Message = "SMART10 kodu ilə seçilmiş məhsullarda 10% endirim", Tone = "promo", IsActive = true },
             new Announcement { Message = "Yeni il həftəsi: audio və aksesuarlarda əlavə fürsət", Tone = "promo", IsActive = true });
 
@@ -303,7 +305,8 @@ public static class DbSeeder
                 Discount = 0,
                 Shipping = 0,
                 Total = hp.Price,
-                PaymentMethod = "card",
+                PaymentMethod = "cod",
+                PaymentStatus = PaymentStatuses.Cod,
                 FullName = demo.FullName,
                 Phone = demo.Phone!,
                 City = "Bakı",
@@ -333,6 +336,7 @@ public static class DbSeeder
                 Shipping = 0,
                 Total = ipad.Price,
                 PaymentMethod = "cod",
+                PaymentStatus = PaymentStatuses.Cod,
                 FullName = leyla.FullName,
                 Phone = leyla.Phone!,
                 City = "Bakı",
@@ -353,5 +357,22 @@ public static class DbSeeder
             });
 
         await db.SaveChangesAsync();
+    }
+
+    private static async Task RepairBrokenImagesAsync(AppDbContext db)
+    {
+        const string broken = "photo-1695048133142-1a20484d2569";
+        const string replacement = "https://images.unsplash.com/photo-1726587912121-ea21fcc57ff8?auto=format&fit=crop&w=1400&q=80";
+
+        var products = await db.Products.Where(p => p.ImageUrl.Contains(broken)).ToListAsync();
+        foreach (var product in products)
+            product.ImageUrl = replacement;
+
+        var items = await db.OrderItems.Where(i => i.ImageUrl.Contains(broken)).ToListAsync();
+        foreach (var item in items)
+            item.ImageUrl = replacement;
+
+        if (products.Count + items.Count > 0)
+            await db.SaveChangesAsync();
     }
 }

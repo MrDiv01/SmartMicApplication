@@ -10,16 +10,16 @@ namespace SmartMicApplication.Controllers;
 [Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/admin")]
-public class AdminController(AppDbContext db) : ControllerBase
+public class AdminController(AppDbContext db, OrderPayments payments) : ControllerBase
 {
     [HttpGet("stats")]
     public async Task<IActionResult> Stats()
     {
         var start = AzerbaijanTodayUtc();
         var orders = db.Orders.AsNoTracking();
-        var revenue = await orders.Where(o => o.Status != OrderStatuses.Cancelled).SumAsync(o => (decimal?)o.Total) ?? 0;
+        var revenue = await orders.Where(o => o.Status != OrderStatuses.Cancelled && o.PaymentStatus != PaymentStatuses.Unpaid).SumAsync(o => (decimal?)o.Total) ?? 0;
         var todayOrders = await orders.CountAsync(o => o.CreatedAt >= start);
-        var pending = await orders.CountAsync(o => o.Status == OrderStatuses.Pending || o.Status == OrderStatuses.Confirmed);
+        var pending = await orders.CountAsync(o => (o.Status == OrderStatuses.Pending || o.Status == OrderStatuses.Confirmed) && o.PaymentStatus != PaymentStatuses.Unpaid);
         var productCount = await db.Products.CountAsync(p => p.IsActive);
         var customers = await db.Users.CountAsync(u => u.Role == "Customer");
         var low = await db.Products.AsNoTracking()
@@ -186,6 +186,7 @@ public class AdminController(AppDbContext db) : ControllerBase
     [HttpGet("orders")]
     public async Task<ActionResult<List<OrderDto>>> Orders([FromQuery] string? status)
     {
+        await payments.ReconcileOpenAsync();
         var query = db.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.User).AsQueryable();
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(o => o.Status == status);
         var list = await query.OrderByDescending(o => o.CreatedAt).Take(200).ToListAsync();
@@ -207,10 +208,20 @@ public class AdminController(AppDbContext db) : ControllerBase
             return BadRequest(new { message = "Status yanlışdır" });
         var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
         if (order is null) return NotFound(new { message = "Sifariş tapılmadı" });
+        await payments.ReconcileAsync(order);
         if (order.Status == dto.Status) return Ok(new { message = "Status eyni qaldı", status = order.Status });
+        if (dto.Status == OrderStatuses.AwaitingPayment)
+            return BadRequest(new { message = "Ödəniş gözləyən status əl ilə verilə bilməz" });
+        if (order.PaymentMethod == "card" && order.PaymentStatus != PaymentStatuses.Paid && dto.Status != OrderStatuses.Cancelled)
+            return BadRequest(new { message = "Kart ödənişi tamamlanmadan sifariş icra oluna bilməz" });
 
         if (dto.Status == OrderStatuses.Cancelled && order.Status != OrderStatuses.Cancelled)
         {
+            if (order.PaymentMethod == "card" && order.PaymentStatus != PaymentStatuses.Paid)
+            {
+                await payments.CancelUnpaidAsync(order, expireSession: true);
+                return Ok(new { message = "Status yeniləndi", status = OrderStatuses.Cancelled });
+            }
             foreach (var item in order.Items)
             {
                 var product = await db.Products.FirstAsync(p => p.Id == item.ProductId);
@@ -381,6 +392,7 @@ public class AdminController(AppDbContext db) : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Trim().Length < 2) return "Məhsul adını yazın";
         if (dto.Price <= 0) return "Qiymət 0-dan böyük olmalıdır";
+        if (dto.ShippingFee < 0) return "Çatdırılma məbləği mənfi ola bilməz";
         if (dto.Stock < 0) return "Stok mənfi ola bilməz";
         if (!await db.Categories.AnyAsync(c => c.Id == dto.CategoryId)) return "Kateqoriya seçin";
         if (!await db.Brands.AnyAsync(b => b.Id == dto.BrandId)) return "Brend seçin";
@@ -394,6 +406,7 @@ public class AdminController(AppDbContext db) : ControllerBase
         product.Description = (dto.Description ?? "").Trim();
         product.Price = dto.Price;
         product.CompareAtPrice = dto.CompareAtPrice is > 0 && dto.CompareAtPrice > dto.Price ? dto.CompareAtPrice : null;
+        product.ShippingFee = dto.ShippingFee;
         product.Stock = dto.Stock;
         product.CategoryId = dto.CategoryId;
         product.BrandId = dto.BrandId;
@@ -410,7 +423,7 @@ public class AdminController(AppDbContext db) : ControllerBase
         banner.Subtitle = (dto.Subtitle ?? "").Trim();
         banner.Cta = string.IsNullOrWhiteSpace(dto.Cta) ? "Kəşf et" : dto.Cta.Trim();
         banner.ImageUrl = (dto.ImageUrl ?? "").Trim();
-        banner.LinkUrl = string.IsNullOrWhiteSpace(dto.LinkUrl) ? "/shop" : dto.LinkUrl.Trim();
+        banner.LinkUrl = SafeStorePath(dto.LinkUrl);
         banner.SortOrder = dto.SortOrder;
         banner.IsActive = dto.IsActive;
     }
@@ -444,6 +457,14 @@ public class AdminController(AppDbContext db) : ControllerBase
         new(c.Id, c.Code, c.Description, c.Type, c.Value, c.MinOrder, c.UsageLimit, c.UsedCount, c.IsActive, c.ExpiresAt);
 
     private static string Tone(string? tone) => tone is "promo" or "warn" or "info" ? tone : "info";
+
+    private static string SafeStorePath(string? value)
+    {
+        var path = (value ?? "").Trim();
+        if (path.Length == 0 || !path.StartsWith('/') || path.StartsWith("//") || path.Contains('\\') || path.Contains(':'))
+            return "/shop";
+        return path;
+    }
 
     private async Task<string> UniqueSlug(string baseSlug)
     {

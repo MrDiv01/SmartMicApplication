@@ -12,9 +12,14 @@ import Shop from "./pages/Shop";
 import ProductPage from "./pages/Product";
 import CartPage from "./pages/Cart";
 import Checkout from "./pages/Checkout";
+import CheckoutSuccess from "./pages/CheckoutSuccess";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Account from "./pages/Account";
+import Profile from "./pages/Profile";
+import ProfileEdit from "./pages/ProfileEdit";
+import Orders from "./pages/Orders";
+import OrderDetail from "./pages/OrderDetail";
+import OrderReceipt from "./pages/OrderReceipt";
 import Wishlist from "./pages/Wishlist";
 import Dashboard from "./pages/admin/Dashboard";
 import AdminOrders from "./pages/admin/Orders";
@@ -72,9 +77,15 @@ function Shell() {
           <Route path="product/:slug" element={<ProductPage />} />
           <Route path="cart" element={<CartPage />} />
           <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
+          <Route path="checkout/success" element={<RequireAuth><CheckoutSuccess /></RequireAuth>} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
-          <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
+          <Route path="account" element={<RequireAuth><Navigate to="/account/profile" replace /></RequireAuth>} />
+          <Route path="account/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+          <Route path="account/profile/edit" element={<RequireAuth><ProfileEdit /></RequireAuth>} />
+          <Route path="account/orders" element={<RequireAuth><Orders /></RequireAuth>} />
+          <Route path="account/orders/:id" element={<RequireAuth><OrderDetail /></RequireAuth>} />
+          <Route path="account/orders/:id/receipt" element={<RequireAuth><OrderReceipt /></RequireAuth>} />
           <Route path="wishlist" element={<RequireAuth><Wishlist /></RequireAuth>} />
           <Route path="*" element={<div className="container page"><Empty title="Səhifə tapılmadı" text="Ünvan yanlışdır." /></div>} />
         </Route>

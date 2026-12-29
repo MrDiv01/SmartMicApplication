@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useUi } from "../context/UiContext";
 import { useWish } from "../context/WishContext";
+import { money } from "../format";
 import { fail, ok } from "../ui";
 
 export default function ProductPage() {
@@ -80,7 +81,7 @@ export default function ProductPage() {
           <Price price={product.price} compare={product.compareAtPrice} />
           <p className="lead">{product.shortDescription}</p>
           <p>{product.description}</p>
-          <div className="buy-row">
+          <div className="buy-row pdp-buy">
             <Qty value={qty} max={Math.max(1, product.stock)} onChange={(value) => setQty(Math.max(1, value))} />
             <button type="button" className="btn btn-primary" disabled={product.stock < 1} onClick={add}>
               {product.stock < 1 ? "Tükənib" : "Səbətə at"}
@@ -89,7 +90,7 @@ export default function ProductPage() {
               {wish.has(product.id) ? "Siyahıdadır" : "İstəyə al"}
             </button>
           </div>
-          <p className="muted">{product.stock > 0 ? `${product.stock} ədəd stokda` : "Tezliklə yenidən"} · Alış üçün hesab tələb olunur</p>
+          <p className="muted">{product.stock > 0 ? `${product.stock} ədəd stokda` : "Tezliklə yenidən"} · Çatdırılma {Number(product.shippingFee) === 0 ? "pulsuz" : money(product.shippingFee)} · Alış üçün hesab tələb olunur</p>
           {product.specs?.length > 0 && (
             <dl className="spec-list">
               {product.specs.map((spec) => (

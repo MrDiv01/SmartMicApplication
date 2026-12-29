@@ -3,14 +3,14 @@ import { Empty, Qty } from "../components/Bits";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useUi } from "../context/UiContext";
-import { FREE_SHIP, money, shippingOf } from "../format";
+import { money, shippingOf } from "../format";
 import { fail } from "../ui";
 
 export default function CartPage() {
   const cart = useCart();
   const { user } = useAuth();
   const ui = useUi();
-  const shipping = shippingOf(cart.subtotal);
+  const shipping = shippingOf(cart.items);
   const total = cart.subtotal + shipping;
 
   async function change(line, quantity) {
@@ -47,7 +47,7 @@ export default function CartPage() {
               <div>
                 <p className="brand-line">{line.product.brand}</p>
                 <Link to={`/product/${line.product.slug}`}><b>{line.product.name}</b></Link>
-                <p className="muted">{money(line.product.price)}</p>
+                <p className="muted">{money(line.product.price)} · Çatdırılma {Number(line.product.shippingFee) === 0 ? "pulsuz" : money(line.product.shippingFee)}</p>
               </div>
               <Qty value={line.quantity} max={line.product.stock || 99} onChange={(quantity) => change(line, quantity)} />
               <b>{money(line.product.price * line.quantity)}</b>
@@ -56,11 +56,10 @@ export default function CartPage() {
           ))}
         </div>
       </div>
-      <aside className="summary">
+      <aside className="summary cart-bar">
         <h2>Yekun</h2>
         <div className="sum-row"><span>Ara cəm</span><b>{money(cart.subtotal)}</b></div>
         <div className="sum-row"><span>Çatdırılma</span><b>{shipping === 0 ? "Pulsuz" : money(shipping)}</b></div>
-        {shipping > 0 && <p className="muted">Pulsuz çatdırılmaya {money(FREE_SHIP - cart.subtotal)} qalıb.</p>}
         <div className="total"><span>Cəmi</span><b>{money(total)}</b></div>
         {user ? (
           <Link className="btn btn-primary" to="/checkout">Sifarişi rəsmiləşdir</Link>

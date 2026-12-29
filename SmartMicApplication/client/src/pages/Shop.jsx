@@ -73,12 +73,12 @@ export default function Shop() {
         />
       </aside>
       <div>
-        <div className="section-head">
+        <div className="section-head shop-toolbar">
           <div>
             <p className="kicker">{data ? `${data.total} məhsul` : "Kataloq"}</p>
             <h1>{title}</h1>
           </div>
-          <div className="row-gap">
+          <div className="row-gap shop-tools">
             <button type="button" className="btn btn-ghost mobile-only" onClick={() => setFiltersOpen(true)}>Filtrlər</button>
             <select value={sort} onChange={(event) => update({ sort: event.target.value })} aria-label="Sıralama">
               <option value="">Seçilmiş</option>

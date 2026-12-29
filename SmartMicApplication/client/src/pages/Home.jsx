@@ -40,7 +40,7 @@ export default function Home() {
       <Rail kicker="SmartMix seçimi" title="Seçilmişlər" to="/shop?featured=1" products={data.featured} wish={wish} />
       <section className="container trust">
         {[
-          ["truck", "Pulsuz çatdırılma", "150 ₼ və üzəri Bakı daxilində"],
+          ["truck", "Çatdırılma", "Hər məhsulun çatdırılma haqqı ayrıca"],
           ["refresh", "14 gün qaytarma", "Açılmamış məhsul geri qaytarılır"],
           ["shield", "Rəsmi zəmanət", "İstehsalçı zəmanəti ilə"],
           ["chat", "Sürətli dəstək", "Sifariş statusu hesabınızda"],
@@ -87,7 +87,7 @@ function Hero({ banners }) {
         </h1>
         <p className="lead">{banner.subtitle}</p>
         <div className="hero-actions">
-          <Link className="btn btn-primary" to={banner.linkUrl || "/shop"}>{banner.cta || "Kəşf et"}</Link>
+          <Link className="btn btn-primary" to={safeStorePath(banner.linkUrl)}>{banner.cta || "Kəşf et"}</Link>
           <Link className="btn btn-ghost" to="/shop?sale=1">Endirimlər</Link>
         </div>
         <div className="dots">
@@ -100,8 +100,8 @@ function Hero({ banners }) {
         {banner.imageUrl && <img src={banner.imageUrl} alt="" />}
         <div className="hero-float">
           <span>Bakı</span>
-          <b>150 ₼+</b>
-          <small>pulsuz çatdırılma</small>
+          <b>Çatdırılma</b>
+          <small>məhsula görə</small>
         </div>
       </div>
     </section>
@@ -126,6 +126,11 @@ function Rail({ kicker, title, to, products, wish }) {
       </div>
     </section>
   );
+}
+
+function safeStorePath(value) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes(":")) return "/shop";
+  return value;
 }
 
 function HomeSkeleton() {

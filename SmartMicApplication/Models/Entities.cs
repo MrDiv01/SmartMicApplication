@@ -42,6 +42,7 @@ public class Product
     public string Description { get; set; } = "";
     public decimal Price { get; set; }
     public decimal? CompareAtPrice { get; set; }
+    public decimal ShippingFee { get; set; }
     public int Stock { get; set; }
     public int CategoryId { get; set; }
     public Category Category { get; set; } = null!;
@@ -123,7 +124,10 @@ public class Order
     public decimal Shipping { get; set; }
     public decimal Total { get; set; }
     public string? CouponCode { get; set; }
-    public string PaymentMethod { get; set; } = "card";
+    public string PaymentMethod { get; set; } = "cod";
+    public string PaymentStatus { get; set; } = PaymentStatuses.Cod;
+    public string? StripeSessionId { get; set; }
+    public DateTime? PaidAt { get; set; }
     public string FullName { get; set; } = "";
     public string Phone { get; set; } = "";
     public string City { get; set; } = "";
@@ -159,22 +163,27 @@ public class Review
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+public static class PaymentStatuses
+{
+    public const string Cod = "cod";
+    public const string Unpaid = "unpaid";
+    public const string Paid = "paid";
+}
+
 public static class OrderStatuses
 {
+    public const string AwaitingPayment = "AwaitingPayment";
     public const string Pending = "Pending";
     public const string Confirmed = "Confirmed";
     public const string Processing = "Processing";
     public const string Shipped = "Shipped";
     public const string Delivered = "Delivered";
     public const string Cancelled = "Cancelled";
-    public static readonly string[] All = [Pending, Confirmed, Processing, Shipped, Delivered, Cancelled];
+    public static readonly string[] All = [AwaitingPayment, Pending, Confirmed, Processing, Shipped, Delivered, Cancelled];
 }
 
 public static class ShopRules
 {
-    public const decimal FreeShippingFrom = 150m;
-    public const decimal ShippingFee = 8.90m;
-
-    public static decimal ShippingFor(decimal subtotal) =>
-        subtotal <= 0 || subtotal >= FreeShippingFrom ? 0 : ShippingFee;
+    public static decimal ShippingFor(IEnumerable<(decimal Fee, int Quantity)> lines) =>
+        lines.Sum(line => Math.Max(0, line.Fee) * Math.Max(0, line.Quantity));
 }

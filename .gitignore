@@ -3,6 +3,11 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
+# Local secrets
+**/appsettings.Local.json
+.env
+.env.*
+
 # User-specific files
 *.rsuser
 *.suo
@@ -361,3 +366,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local publish output
+publish-smartmix/
+publish-smartmix-fix/
+SmartMicApplication/client/dist/
+

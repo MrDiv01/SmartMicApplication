@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 import { Modal } from "../../components/Bits";
-import { money, STATUS, STATUS_ORDER, when } from "../../format";
+import { money, payLabel, STATUS, STATUS_ORDER, when } from "../../format";
 import { ask, fail, ok } from "../../ui";
 
 export default function AdminOrders() {
@@ -61,7 +61,7 @@ export default function AdminOrders() {
                 <td>{order.number}</td>
                 <td>{order.customerName}<div className="muted">{order.phone}</div></td>
                 <td>{when(order.createdAt)}</td>
-                <td>{order.paymentMethod === "cod" ? "Nağd" : "Kart"}</td>
+                <td>{payLabel(order)}</td>
                 <td>{money(order.total)}</td>
                 <td><span className={`pill ${order.status}`}>{STATUS[order.status]}</span></td>
               </tr>
@@ -74,6 +74,10 @@ export default function AdminOrders() {
           <div className="stack-form">
             <p>{current.fullName} · {current.phone}</p>
             <p>{current.city}, {current.address}</p>
+            <p className="muted">{payLabel(current)}</p>
+            {current.paymentMethod === "card" && current.paymentStatus !== "paid" && current.status !== "Cancelled" && (
+              <p className="muted">Kart ödənişi tamamlanmayıb. Bu sifariş icra olunmamalıdır.</p>
+            )}
             {current.note && <p className="muted">{current.note}</p>}
             {current.items.map((item) => (
               <div className="admin-line" key={`${item.productId}-${item.productName}`}>
@@ -90,7 +94,12 @@ export default function AdminOrders() {
             <label className="field">
               <span>Statusu dəyiş</span>
               <select value={current.status} onChange={(event) => change(current, event.target.value)}>
-                {STATUS_ORDER.map((item) => <option key={item} value={item}>{STATUS[item]}</option>)}
+                {STATUS_ORDER.filter((item) => {
+                  if (item === "AwaitingPayment") return current.status === "AwaitingPayment";
+                  if (current.paymentMethod === "card" && current.paymentStatus !== "paid")
+                    return item === current.status || item === "Cancelled";
+                  return true;
+                }).map((item) => <option key={item} value={item}>{STATUS[item]}</option>)}
               </select>
             </label>
           </div>

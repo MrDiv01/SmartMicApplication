@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import AddressPicker from "../components/AddressPicker";
 import { Empty } from "../components/Bits";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -13,21 +14,26 @@ export default function Checkout() {
   const { user } = useAuth();
   const cart = useCart();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [form, setForm] = useState({
     fullName: user?.fullName || "",
     phone: user?.phone || "",
     city: "Bakı",
     address: "",
     note: "",
-    paymentMethod: "card",
     couponCode: "",
   });
-  const [card, setCard] = useState({ number: "", expiry: "", cvc: "" });
   const [discount, setDiscount] = useState(0);
   const [couponNote, setCouponNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pay, setPay] = useState("cod");
+  const [cardReady, setCardReady] = useState(false);
 
-  const shipping = shippingOf(Math.max(0, cart.subtotal - discount));
+  useEffect(() => {
+    api("/payments/config").then((cfg) => setCardReady(!!cfg.cardEnabled)).catch(() => setCardReady(false));
+  }, []);
+
+  const shipping = shippingOf(cart.items);
   const total = Math.max(0, cart.subtotal - discount) + shipping;
 
   function set(key, value) {
@@ -48,26 +54,11 @@ export default function Checkout() {
     }
   }
 
-  function cardOk() {
-    const number = card.number.replace(/\s/g, "");
-    if (!/^\d{16}$/.test(number)) return "Kart nömrəsi 16 rəqəm olmalıdır";
-    if (!/^\d{2}\/\d{2}$/.test(card.expiry)) return "Bitmə tarixi AA/İİ formatında olsun";
-    if (!/^\d{3}$/.test(card.cvc)) return "CVC 3 rəqəm olmalıdır";
-    return "";
-  }
-
   async function submit(event) {
     event.preventDefault();
-    if (form.paymentMethod === "card") {
-      const problem = cardOk();
-      if (problem) {
-        fail(problem);
-        return;
-      }
-    }
     setBusy(true);
     try {
-      const order = await api("/orders", {
+      const res = await api("/orders", {
         method: "POST",
         body: {
           fullName: form.fullName,
@@ -75,13 +66,17 @@ export default function Checkout() {
           city: form.city,
           address: form.address,
           note: form.note,
-          paymentMethod: form.paymentMethod,
+          paymentMethod: pay,
           couponCode: discount > 0 ? form.couponCode : "",
         },
       });
       await cart.clear();
-      await ok("Sifariş qəbul olundu", `${order.number} nömrəli sifarişiniz gözləmədədir.`);
-      navigate("/account");
+      if (res.checkoutUrl) {
+        window.location.assign(res.checkoutUrl);
+        return;
+      }
+      await ok("Sifariş qəbul olundu", `${res.order.number} nömrəli sifarişiniz gözləmədədir.`);
+      navigate("/account/orders");
     } catch (error) {
       fail(error.message);
     } finally {
@@ -111,24 +106,29 @@ export default function Checkout() {
             <input list="cities" value={form.city} onChange={(e) => set("city", e.target.value)} required />
             <datalist id="cities">{cities.map((city) => <option key={city} value={city} />)}</datalist>
           </label>
-          <label className="field"><span>Ünvan</span><input value={form.address} onChange={(e) => set("address", e.target.value)} required /></label>
         </div>
+        <AddressPicker
+          city={form.city}
+          value={form.address}
+          onAddress={(address) => set("address", address)}
+          onCity={(city) => set("city", city)}
+        />
         <label className="field"><span>Qeyd</span><textarea rows={3} value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="Qapı kodu, çatdırılma saatı" /></label>
 
         <h2>Ödəniş</h2>
+        {params.get("cancelled") === "1" && <p className="muted">Kart ödənişi dayandırıldı. Yenidən cəhd edə bilərsiniz.</p>}
         <div className="pay-options">
-          <button type="button" className={form.paymentMethod === "card" ? "on" : ""} onClick={() => set("paymentMethod", "card")}>Kart</button>
-          <button type="button" className={form.paymentMethod === "cod" ? "on" : ""} onClick={() => set("paymentMethod", "cod")}>Qapıda nağd</button>
+          <button type="button" className={pay === "cod" ? "on" : ""} onClick={() => setPay("cod")}>Qapıda nağd</button>
+          <button type="button" className={pay === "card" ? "on" : ""} onClick={() => setPay("card")}>Kart</button>
         </div>
-        {form.paymentMethod === "card" && (
-          <div className="form-grid">
-            <label className="field"><span>Kart nömrəsi</span><input inputMode="numeric" value={card.number} onChange={(e) => setCard({ ...card, number: e.target.value })} placeholder="ACCT-000003" /></label>
-            <label className="field"><span>AA/İİ</span><input value={card.expiry} onChange={(e) => setCard({ ...card, expiry: e.target.value })} placeholder="12/28" /></label>
-            <label className="field"><span>CVC</span><input value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value })} placeholder="123" /></label>
-          </div>
-        )}
-        <p className="muted">Kart məlumatı yalnız burada yoxlanılır və serverdə saxlanılmır.</p>
-        <button className="btn btn-primary" disabled={busy} type="submit">{busy ? "Göndərilir..." : `Ödə və sifariş et · ${money(total)}`}</button>
+        <p className="muted">
+          {pay === "card"
+            ? (cardReady ? "Kart məlumatları Stripe-in təhlükəsiz səhifəsində daxil edilir." : "Kart ödənişi üçün Stripe açarları gözlənilir.")
+            : "Ödəniş qapıda nağd şəkildə alınır."}
+        </p>
+        <button className="btn btn-primary" disabled={busy} type="submit">
+          {busy ? "Göndərilir..." : pay === "card" ? `Kartla ödə · ${money(total)}` : `Sifariş et · ${money(total)}`}
+        </button>
       </form>
 
       <aside className="summary">
